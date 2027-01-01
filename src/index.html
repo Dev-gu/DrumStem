@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrumStem</title>
+<style>
+{{style.css}}</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/><path d="M3 3l6 5M21 3l-6 5"/></svg>
+      </div>
+      <div>
+        <h1>DrumStem</h1>
+        <p class="sub">Put a drum-less version of a song under your video, locked to the drum hits.</p>
+      </div>
+    </div>
+    <div class="chip" id="engineChip"><span class="dot" id="engineDot"></span><span id="engineText">Media engine loads on first file</span></div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2><span class="num">1</span>Video (MP4 / MOV)</h2>
+      <label class="drop" id="videoDrop">
+        <input type="file" id="videoInput" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v">
+        <strong>Drop a video here</strong>
+        <span>or click to choose. Its video and audio tracks are extracted.</span>
+      </label>
+      <div class="meta hidden" id="videoMeta"></div>
+      <div class="prog hidden" id="videoProg"><div class="lbl"><span id="videoProgLbl">Working…</span><span id="videoProgPct"></span></div><div class="bar"><i id="videoProgBar"></i></div></div>
+      <div class="row hidden" id="videoDl">
+        <button id="dlVideoOnly">Video track (no audio)</button>
+        <button id="dlVideoAudio">Original audio (WAV)</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span>Song (MP3 / AAC / FLAC)</h2>
+      <label class="drop" id="songDrop">
+        <input type="file" id="songInput" accept="audio/*,.mp3,.aac,.m4a,.flac,.wav">
+        <strong>Drop the song here</strong>
+        <span>or click to choose. The drums are separated from everything else.</span>
+      </label>
+      <div class="meta hidden" id="songMeta"></div>
+      <div class="prog hidden" id="songProg"><div class="lbl"><span id="songProgLbl">Working…</span><span id="songProgPct"></span></div><div class="bar"><i id="songProgBar"></i></div></div>
+    </section>
+
+    <section class="card span2">
+      <h2><span class="num">3</span>Separate drums &amp; align on transients</h2>
+      <div class="grid" style="gap:18px">
+        <div>
+          <div class="slider">
+            <div class="top"><span>Drum removal</span><output id="aggrOut">Balanced</output></div>
+            <input type="range" id="aggr" min="0" max="100" value="60">
+            <div class="legend" style="justify-content:space-between;margin-top:0"><span>Gentle (keeps more of the music)</span><span>Aggressive (removes more drums)</span></div>
+          </div>
+          <label class="chk" style="margin:0 0 8px">Separation
+            <select id="quality"><option value="best" selected>Best (two AI models)</option><option value="fast">Fast (one AI model)</option><option value="basic">Basic (no AI)</option></select>
+          </label>
+          <label class="chk"><input type="checkbox" id="driftChk" checked> Detect and correct clock drift between video and song</label>
+          <div class="row"><button id="rerunBtn" disabled>Re-run separation &amp; alignment</button></div>
+        </div>
+        <div>
+          <div class="prog" id="sepProgWrap"><div class="lbl"><span id="sepLbl">Separation: waiting for a song</span><span id="sepPct"></span></div><div class="bar"><i id="sepBar"></i></div></div>
+          <div class="prog" id="alnProgWrap"><div class="lbl"><span id="alnLbl">Alignment: waiting for both files</span><span id="alnPct"></span></div><div class="bar"><i id="alnBar"></i></div></div>
+          <div class="notice hidden" id="sepNotice"></div>
+          <div class="row hidden" id="stemDl">
+            <button id="dlDrums">Drum stem (WAV)</button>
+            <button id="dlOther">Drum-less stem (WAV)</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats" id="stats">
+        <div class="stat"><div class="k">Song starts at</div><div class="v" id="stOffset">–</div></div>
+        <div class="stat"><div class="k">Match confidence</div><div class="v" id="stConf">–</div></div>
+        <div class="stat"><div class="k">Clock drift</div><div class="v" id="stDrift">–</div></div>
+        <div class="stat"><div class="k">Locked on</div><div class="v" id="stMethod">–</div></div>
+      </div>
+      <div class="row hidden" id="cands"></div>
+      <div class="notice hidden" id="alignNotice"></div>
+    </section>
+
+    <section class="card span2">
+      <h2><span class="num">4</span>Preview &amp; mix</h2>
+      <div class="mixgrid">
+        <div>
+          <video id="video" playsinline controls muted></video>
+          <div class="notice hidden" id="videoNotice"></div>
+          <canvas id="viz" width="1200" height="240" aria-label="Transient alignment view"></canvas>
+          <div class="legend"><span><i class="swatch" style="background:var(--v)"></i>Video audio transients (top)</span><span><i class="swatch" style="background:var(--s)"></i>Song drum transients (bottom)</span><span>Spikes that line up vertically are in time.</span></div>
+        </div>
+        <div>
+          <div class="slider"><div class="top"><span>Original video audio</span><output id="gOrigOut">100%</output></div><input type="range" id="gOrig" min="0" max="150" value="100"></div>
+          <div class="slider"><div class="top"><span>Song: drums</span><output id="gDrumOut">0%</output></div><input type="range" id="gDrum" min="0" max="150" value="0"></div>
+          <div class="slider"><div class="top"><span>Song: everything except drums</span><output id="gOtherOut">100%</output></div><input type="range" id="gOther" min="0" max="150" value="100"></div>
+          <div class="slider"><div class="top"><span>Timing nudge</span><output id="nudgeOut">0 ms</output></div><input type="range" id="nudge" min="-3000" max="3000" value="0" step="1">
+            <div class="legend" style="justify-content:space-between;margin-top:0"><span>Song earlier</span><button id="nudgeReset" style="padding:2px 8px;font-size:12px">Reset</button><span>Song later</span></div>
+            <div class="row" style="margin-top:8px;gap:6px"><button data-nudge="-1000" style="padding:3px 8px;font-size:12px">−1 s</button><button data-nudge="-100" style="padding:3px 8px;font-size:12px">−100 ms</button><button data-nudge="-10" style="padding:3px 8px;font-size:12px">−10 ms</button><button data-nudge="10" style="padding:3px 8px;font-size:12px">+10 ms</button><button data-nudge="100" style="padding:3px 8px;font-size:12px">+100 ms</button><button data-nudge="1000" style="padding:3px 8px;font-size:12px">+1 s</button></div>
+          </div>
+          <p class="note">Preview plays all three sources from one audio clock, so the timing you hear between them is the timing you export. It also allows for the delay of your speakers or headphones.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span2">
+      <h2><span class="num">5</span>Export MP4</h2>
+      <div class="row" style="margin-top:0">
+        <label class="chk" style="margin:0">Audio quality
+          <select id="bitrate"><option value="192k">AAC 192 kbps</option><option value="256k">AAC 256 kbps</option><option value="320k" selected>AAC 320 kbps</option></select>
+        </label>
+        <label class="chk" style="margin:0"><input type="checkbox" id="limitChk" checked> Prevent clipping</label>
+        <button class="primary" id="exportBtn" disabled>Export MP4</button>
+        <a class="btn hidden" id="exportLink">Download</a>
+      </div>
+      <div class="prog hidden" id="expProg"><div class="lbl"><span id="expLbl">Exporting…</span><span id="expPct"></span></div><div class="bar"><i id="expBar"></i></div></div>
+      <p class="note">The picture is copied untouched (no re-encode) whenever the codec fits in MP4. The new soundtrack is your video's original audio plus the song stems at the levels set above.</p>
+      <div class="notice hidden" id="exportNotice"></div>
+    </section>
+  </div>
+
+  <details>
+    <summary>Processing log</summary>
+    <pre id="log"></pre>
+  </details>
+
+  <footer>
+    <ul>
+      <li>Everything runs in your browser. Files are never uploaded. The first file you add downloads the media engine (ffmpeg.wasm, about 32 MB) from a public CDN; after that the browser caches it.</li>
+      <li>Best in desktop Chrome, Edge or Firefox. Files up to roughly 1.5 GB / 20 minutes work; larger ones can run out of browser memory.</li>
+      <li>Drums are removed by AI models (MDX-Net, built into this file) that run on your graphics card when the browser supports it, otherwise on your processor. The first run downloads a small AI runtime (15 to 29 MB). Very busy mixes can still leave a little drum sound behind.</li>
+      <li>Alignment assumes the video's audio contains the same performance or recording as the song (for example a drum cover played along to it). If the match confidence is low, line it up by ear with the timing buttons.</li>
+    </ul>
+  </footer>
+</div>
+
+<!-- ffmpeg.wasm worker (classic worker, started from a Blob) -->
+<script type="text/plain" id="ffWorkerSrc">
+{{ffmpeg-worker.js}}</script>
+
+<!-- AI drum separation: ONNX Runtime, our worker code, and the two models (base64) -->
+<script type="text/plain" id="ortWasmSrc">{{ort-wasm.js}}</script>
+<script type="text/plain" id="ortWebgpuSrc">{{ort-webgpu.js}}</script>
+<script type="text/plain" id="neuralWorkerSrc">
+{{neural-worker.js}}</script>
+<script type="text/plain" id="modelA">{{model-a}}</script>
+<script type="text/plain" id="modelB">{{model-b}}</script>
+
+<!-- DSP worker: stem separation + transient alignment -->
+<script type="text/plain" id="dspWorkerSrc">
+{{dsp-worker.js}}</script>
+
+<script>
+{{app.js}}</script>
+</body>
+</html>
