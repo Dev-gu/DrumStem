@@ -2,7 +2,9 @@
 
 Put a drum-less version of a song under your drum video. Drop in an MP4/MOV and the song (MP3, AAC, FLAC), set the levels, and export an MP4. Everything runs in your browser; your files are never uploaded.
 
-**To use it:** download `DrumStem.html` and open it in desktop Chrome, Edge or Firefox. The first run needs internet to fetch the media engine (ffmpeg, 32 MB) and the AI runtime (15 to 29 MB).
+**[Open DrumStem](https://dev-gu.github.io/DrumStem/)** in desktop Chrome, Edge or Firefox.
+
+**To keep a copy:** download `DrumStem.html` and open it in desktop Chrome, Edge or Firefox. The first run needs internet to fetch the media engine (ffmpeg, 32 MB) and the AI runtime (15 to 29 MB).
 
 ## How it works
 
@@ -17,7 +19,8 @@ If a song repeats a section exactly and the video only contains drums, several p
 
 | Path | What it is |
 |---|---|
-| `DrumStem.html` | The built page. Do not edit by hand. |
+| `index.html` | The built web page, which loads `models/` when needed. Do not edit by hand. |
+| `DrumStem.html` | The same page as one file with the models inside. Do not edit by hand. |
 | `src/index.html`, `style.css`, `app.js` | Page, state, preview and export |
 | `src/dsp-worker.js` | Alignment, drum removal strength, basic separation |
 | `src/neural-worker.js` | Runs the AI models |
@@ -25,7 +28,7 @@ If a song repeats a section exactly and the video only contains drums, several p
 | `models/`, `vendor/` | Model weights (stored as 16-bit) and ONNX Runtime Web 1.31.1 |
 
 ```
-node build.js      # writes DrumStem.html
+node build.js      # writes DrumStem.html and index.html
 node test/run.js   # quick checks for the signal code
 ```
 
@@ -33,5 +36,5 @@ Neither needs any packages installed.
 
 ## Credits
 
-- Drum models: `kuielab_a_drums` and `kuielab_b_drums` from [KUIELab-MDX-Net](https://github.com/kuielab/mdx-net) (code under MIT, see `models/LICENSE-mdx-net`), as distributed for Ultimate Vocal Remover. The authors do not state a separate licence for the weights, so check with them before using this commercially.
+- Drum models: `kuielab_a_drums` and `kuielab_b_drums` from [KUIELab-MDX-Net](https://github.com/kuielab/mdx-net) (code under MIT, see `models/LICENSE-mdx-net`), as distributed for Ultimate Vocal Remover. The authors do not state a separate licence for the weights, and no licence is granted here. Check with them before reusing or selling anything that includes them.
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm).

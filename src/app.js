@@ -230,9 +230,15 @@ function runDSP(msg, transfer, onProgress) {
   });
 }
 /* ---------------- AI separation ---------------- */
-const MODELS = { a: { el: 'modelA', frames: 512, mem: 2 }, b: { el: 'modelB', frames: 128, mem: 1 } };
+const MODELS = { a: { el: 'modelA', url: 'models/kuielab_a_drums.fp16.onnx', frames: 512, mem: 2 }, b: { el: 'modelB', url: 'models/kuielab_b_drums.fp16.onnx', frames: 128, mem: 1 } };
 const MODES = { best: ['b', 'a'], fast: ['b'], basic: [] };
-const modelBytes = (k) => { const s = atob(document.getElementById(MODELS[k].el).textContent.trim()), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+const modelCache = {};
+// The downloadable file carries the models inside it. The web version leaves them out and fetches them when first needed.
+async function modelBytes(k, onStatus) {
+  const text = document.getElementById(MODELS[k].el).textContent.trim();
+  if (!text) return modelCache[k] || (modelCache[k] = await fetchBytes(MODELS[k].url, (g, t) => onStatus(`Downloading AI model ${fmtBytes(g)}${t > g ? ' of ' + fmtBytes(t) : ''}`)));
+  const s = atob(text), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer;
+}
 const wasmCache = {};
 async function ortWasm(provider, onStatus) {
   if (wasmCache[provider]) return wasmCache[provider];
@@ -253,13 +259,12 @@ let neuralWorkers = [], neuralAbort = null;
 function stopNeural() { neuralWorkers.forEach((w) => w.terminate()); neuralWorkers = []; if (neuralAbort) { neuralAbort(new Error('cancelled')); neuralAbort = null; } }
 
 // Runs one model over the whole song, in overlapping slices that are cross-faded, and adds weight * drums into out.
-function runModel(k, provider, wasm, L, R, out, weight, onProgress) {
+function runModel(k, provider, wasm, bytes, L, R, out, weight, onProgress) {
   const N = 4096, { frames, mem } = MODELS[k], wlen = 1024 * (frames - 1) + N, gen = wlen - 2 * N, ov = Math.round(gen * 0.08), step = gen - ov, len = L.length;
   const jobs = []; for (let p = 0; ; p += step) { jobs.push(p); if (p + gen >= len) break; }
   const cores = navigator.hardwareConcurrency || 4, small = (navigator.deviceMemory || 8) < 8;
   const count = provider === 'webgpu' ? 1 : Math.max(1, Math.min(jobs.length, cores - 1, Math.floor((small ? 2 : 4) / mem)));
   const url = URL.createObjectURL(new Blob([$(provider === 'webgpu' ? '#ortWebgpuSrc' : '#ortWasmSrc').textContent, '\n', $('#neuralWorkerSrc').textContent], { type: 'text/javascript' }));
-  const bytes = modelBytes(k);
   return new Promise((res, rej) => {
     let next = 0, done = 0, over = false, watchdog = null;
     // a few graphics drivers stall or crawl; give up on them early, because the processor will be quicker
@@ -299,11 +304,12 @@ function runModel(k, provider, wasm, L, R, out, weight, onProgress) {
 async function neuralDrums(L, R, mode, onProgress) {
   const attempt = async (provider) => {
     const wasm = await ortWasm(provider, (t) => onProgress(0.01, t)), list = MODES[mode], out = [new Float32Array(L.length), new Float32Array(L.length)];
-    const cost = { a: 1, b: 1 }, total = list.reduce((n, k) => n + cost[k], 0); let before = 0;
+    const cost = { a: 1, b: 1 }, bytes = {}, total = list.reduce((n, k) => n + cost[k], 0); let before = 0;
+    for (const k of list) bytes[k] = await modelBytes(k, (t) => onProgress(0.01, t));
     const where = provider === 'webgpu' ? 'graphics card' : 'processor', t0 = performance.now();
     onProgress(0.02, `AI drum removal: starting on your ${where}`);
     for (const k of list) {
-      await runModel(k, provider, wasm, L, R, out, 1 / list.length, (p) => {
+      await runModel(k, provider, wasm, bytes[k], L, R, out, 1 / list.length, (p) => {
         const f = (before + p * cost[k]) / total, left = (performance.now() - t0) / 1000 * (1 - f) / f;
         onProgress(0.02 + 0.98 * f, `AI drum removal on your ${where}` + (f < 1 ? `, about ${left > 90 ? Math.round(left / 60) + ' min' : Math.max(1, Math.round(left)) + ' s'} left` : ''));
       });

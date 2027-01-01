@@ -1,4 +1,5 @@
-// Builds DrumStem.html, one self-contained page, from src/, vendor/ and models/. Usage: node build.js
+// Builds two pages from src/, vendor/ and models/: DrumStem.html (one file, models inside, works from disk)
+// and index.html (small, for GitHub Pages, loads models/ when needed). Usage: node build.js
 const fs = require('fs'), path = require('path');
 const read = (...p) => fs.readFileSync(path.join(__dirname, ...p), 'utf8');
 const model = (f) => fs.readFileSync(path.join(__dirname, 'models', f)).toString('base64');
@@ -19,7 +20,8 @@ const parts = {
   'app.js': read('src', 'mix.js') + read('src', 'app.js')
 };
 for (const [k, v] of Object.entries(parts)) if (/<\/script|<!--/i.test(v)) throw new Error(k + ' contains text that would end its <script> block');
-const html = read('src', 'index.html').replace(/\{\{([\w.-]+)\}\}/g, (_, k) => { if (!(k in parts)) throw new Error('Unknown part ' + k); return parts[k]; });
-const out = process.argv[2] || path.join(__dirname, 'DrumStem.html');
-fs.writeFileSync(out, html);
-console.log(`${out}: ${(html.length / 1e6).toFixed(1)} MB`);
+const page = (parts) => read('src', 'index.html').replace(/\{\{([\w.-]+)\}\}/g, (_, k) => { if (!(k in parts)) throw new Error('Unknown part ' + k); return parts[k]; });
+for (const [name, p] of [['DrumStem.html', parts], ['index.html', { ...parts, 'model-a': '', 'model-b': '' }]]) {
+  const html = page(p); fs.writeFileSync(path.join(__dirname, name), html);
+  console.log(`${name}: ${(html.length / 1e6).toFixed(1)} MB`);
+}
