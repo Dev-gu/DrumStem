@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrumStem</title>
+<style>
+:root{
+  --bg:#f5f4f0; --panel:#ffffff; --panel-2:#f0efea; --ink:#1c1b19; --muted:#6b6862; --line:#dedbd3;
+  --accent:#d9480f; --accent-ink:#ffffff; --accent-soft:#fde5d8; --good:#2b8a3e; --warn:#b8860b; --bad:#c92a2a;
+  --v:#1971c2; --s:#d9480f; --track:#e4e1d9;
+  --radius:14px; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121211; --panel:#1b1b19; --panel-2:#232320; --ink:#ecebe6; --muted:#9c9a93; --line:#2f2e2a;
+    --accent:#ff7a3d; --accent-ink:#1a0d05; --accent-soft:#3a2216; --good:#51cf66; --warn:#fcc419; --bad:#ff6b6b;
+    --v:#4dabf7; --s:#ff7a3d; --track:#34332f; --shadow:none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121211; --panel:#1b1b19; --panel-2:#232320; --ink:#ecebe6; --muted:#9c9a93; --line:#2f2e2a;
+  --accent:#ff7a3d; --accent-ink:#1a0d05; --accent-soft:#3a2216; --good:#51cf66; --warn:#fcc419; --bad:#ff6b6b;
+  --v:#4dabf7; --s:#ff7a3d; --track:#34332f; --shadow:none; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--good)} .dot.busy{background:var(--warn);animation:pulse 1s infinite} .dot.err{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.num{width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.span2{grid-column:1/-1}
+.drop{display:block;border:1.5px dashed var(--line);border-radius:12px;padding:22px 14px;text-align:center;cursor:pointer;transition:.15s;background:var(--panel-2)}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop strong{display:block;font-size:15px}
+.drop span{color:var(--muted);font-size:13px}
+.drop input{display:none}
+.meta{margin-top:12px;font-size:13px;color:var(--muted);word-break:break-word}
+.meta b{color:var(--ink);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button,.btn{appearance:none;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:10px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover:not(:disabled),.btn:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary,.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.prog{margin-top:10px}
+.prog .lbl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:4px;gap:8px}
+.bar{height:6px;border-radius:99px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+@media (max-width:820px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--panel-2);border-radius:10px;padding:10px 12px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted)} .stat .v{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .v small{font-size:12px;font-weight:500;color:var(--muted)}
+.good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.mixgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.mixgrid{grid-template-columns:1fr}}
+video{width:100%;border-radius:10px;background:#000;display:block;max-height:440px}
+.slider{margin-bottom:14px}
+.slider .top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px;gap:8px}
+.slider .top output{font-variant-numeric:tabular-nums;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+canvas{width:100%;height:120px;display:block;border-radius:10px;background:var(--panel-2)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+label.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;margin-top:8px}
+select{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink)}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.notice{border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px;background:var(--panel-2);border-left:3px solid var(--warn)}
+.notice.err{border-left-color:var(--bad)}
+.hidden{display:none !important}
+details{margin-top:16px}
+summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre#log{max-height:260px;overflow:auto;background:var(--panel-2);border-radius:10px;padding:10px;font-size:11.5px;white-space:pre-wrap;word-break:break-word}
+footer{margin-top:22px;color:var(--muted);font-size:12.5px}
+footer li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/><path d="M3 3l6 5M21 3l-6 5"/></svg>
+      </div>
+      <div>
+        <h1>DrumStem</h1>
+        <p class="sub">Put a drum-less version of a song under your video, locked to the transients.</p>
+      </div>
+    </div>
+    <div class="chip" id="engineChip"><span class="dot" id="engineDot"></span><span id="engineText">Media engine loads on first file</span></div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2><span class="num">1</span>Video (MP4 / MOV)</h2>
+      <label class="drop" id="videoDrop">
+        <input type="file" id="videoInput" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v">
+        <strong>Drop a video here</strong>
+        <span>or click to choose. Its video and audio tracks are extracted.</span>
+      </label>
+      <div class="meta hidden" id="videoMeta"></div>
+      <div class="prog hidden" id="videoProg"><div class="lbl"><span id="videoProgLbl">Working…</span><span id="videoProgPct"></span></div><div class="bar"><i id="videoProgBar"></i></div></div>
+      <div class="row hidden" id="videoDl">
+        <button id="dlVideoOnly">Video track (no audio)</button>
+        <button id="dlVideoAudio">Original audio (WAV)</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span>Song (MP3 / AAC / FLAC)</h2>
+      <label class="drop" id="songDrop">
+        <input type="file" id="songInput" accept="audio/*,.mp3,.aac,.m4a,.flac,.wav">
+        <strong>Drop the song here</strong>
+        <span>or click to choose. The drums are separated from everything else.</span>
+      </label>
+      <div class="meta hidden" id="songMeta"></div>
+      <div class="prog hidden" id="songProg"><div class="lbl"><span id="songProgLbl">Working…</span><span id="songProgPct"></span></div><div class="bar"><i id="songProgBar"></i></div></div>
+    </section>
+
+    <section class="card span2">
+      <h2><span class="num">3</span>Separate drums &amp; align on transients</h2>
+      <div class="grid" style="gap:18px">
+        <div>
+          <div class="slider">
+            <div class="top"><span>Drum removal</span><output id="aggrOut">Balanced</output></div>
+            <input type="range" id="aggr" min="0" max="100" value="50">
+            <div class="legend" style="justify-content:space-between;margin-top:0"><span>Gentle (keeps more of the music)</span><span>Aggressive (removes more drums)</span></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="driftChk" checked> Detect and correct clock drift between video and song</label>
+          <div class="row"><button id="rerunBtn" disabled>Re-run separation &amp; alignment</button></div>
+        </div>
+        <div>
+          <div class="prog" id="sepProgWrap"><div class="lbl"><span id="sepLbl">Separation: waiting for a song</span><span id="sepPct"></span></div><div class="bar"><i id="sepBar"></i></div></div>
+          <div class="prog" id="alnProgWrap"><div class="lbl"><span id="alnLbl">Alignment: waiting for both files</span><span id="alnPct"></span></div><div class="bar"><i id="alnBar"></i></div></div>
+          <div class="row hidden" id="stemDl">
+            <button id="dlDrums">Drum stem (WAV)</button>
+            <button id="dlOther">Drum-less stem (WAV)</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats" id="stats">
+        <div class="stat"><div class="k">Song starts at</div><div class="v" id="stOffset">–</div></div>
+        <div class="stat"><div class="k">Match confidence</div><div class="v" id="stConf">–</div></div>
+        <div class="stat"><div class="k">Clock drift</div><div class="v" id="stDrift">–</div></div>
+        <div class="stat"><div class="k">Locked on</div><div class="v" id="stMethod">–</div></div>
+      </div>
+      <div class="row hidden" id="cands"></div>
+      <div class="notice hidden" id="alignNotice"></div>
+    </section>
+
+    <section class="card span2">
+      <h2><span class="num">4</span>Preview &amp; mix</h2>
+      <div class="mixgrid">
+        <div>
+          <video id="video" playsinline controls muted></video>
+          <div class="notice hidden" id="videoNotice"></div>
+          <canvas id="viz" width="1200" height="240" aria-label="Transient alignment view"></canvas>
+          <div class="legend"><span><i class="swatch" style="background:var(--v)"></i>Video audio transients (top)</span><span><i class="swatch" style="background:var(--s)"></i>Song drum transients (bottom)</span><span>Spikes that line up vertically are in time.</span></div>
+        </div>
+        <div>
+          <div class="slider"><div class="top"><span>Original video audio</span><output id="gOrigOut">100%</output></div><input type="range" id="gOrig" min="0" max="150" value="100"></div>
+          <div class="slider"><div class="top"><span>Song: drums</span><output id="gDrumOut">0%</output></div><input type="range" id="gDrum" min="0" max="150" value="0"></div>
+          <div class="slider"><div class="top"><span>Song: everything except drums</span><output id="gOtherOut">100%</output></div><input type="range" id="gOther" min="0" max="150" value="100"></div>
+          <div class="slider"><div class="top"><span>Timing nudge</span><output id="nudgeOut">0 ms</output></div><input type="range" id="nudge" min="-250" max="250" value="0" step="1">
+            <div class="legend" style="justify-content:space-between;margin-top:0"><span>Song earlier</span><button id="nudgeReset" style="padding:2px 8px;font-size:12px">Reset</button><span>Song later</span></div>
+          </div>
+          <p class="note">Preview plays all three sources from one audio clock, so the timing you hear between them is the timing you export. The picture may lag by a frame or two in preview only.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span2">
+      <h2><span class="num">5</span>Export MP4</h2>
+      <div class="row" style="margin-top:0">
+        <label class="chk" style="margin:0">Audio quality
+          <select id="bitrate"><option value="192k">AAC 192 kbps</option><option value="256k" selected>AAC 256 kbps</option><option value="320k">AAC 320 kbps</option></select>
+        </label>
+        <label class="chk" style="margin:0"><input type="checkbox" id="limitChk" checked> Prevent clipping</label>
+        <button class="primary" id="exportBtn" disabled>Export MP4</button>
+        <a class="btn hidden" id="exportLink">Download</a>
+      </div>
+      <div class="prog hidden" id="expProg"><div class="lbl"><span id="expLbl">Exporting…</span><span id="expPct"></span></div><div class="bar"><i id="expBar"></i></div></div>
+      <p class="note">The picture is copied untouched (no re-encode) whenever the codec fits in MP4. The new soundtrack is your video's original audio plus the song stems at the levels set above.</p>
+      <div class="notice hidden" id="exportNotice"></div>
+    </section>
+  </div>
+
+  <details>
+    <summary>Processing log</summary>
+    <pre id="log"></pre>
+  </details>
+
+  <footer>
+    <ul>
+      <li>Everything runs in your browser. Files are never uploaded. The first file you add downloads the media engine (ffmpeg.wasm, about 32 MB) from a public CDN; after that the browser caches it.</li>
+      <li>Best in desktop Chrome, Edge or Firefox. Files up to roughly 1.5 GB / 20 minutes work; larger ones can run out of browser memory.</li>
+      <li>Drum separation uses two-stage harmonic/percussive spectral masking (DSP, not a neural network). It removes most kick, snare and hi-hat energy, but expect some bleed: very sharp guitar or vocal attacks can be thinned, and drum tails or cymbal washes can remain.</li>
+      <li>Alignment assumes the video's audio contains the same performance or recording as the song (for example a drum cover played along to it). If the match confidence is low, line it up by ear with the timing nudge.</li>
+    </ul>
+  </footer>
+</div>
+
+<!-- ffmpeg.wasm worker (classic worker, started from a Blob) -->
+<script type="text/plain" id="ffWorkerSrc">
+let core = null;
+self.onmessage = async (e) => {
+  const { id, type, data } = e.data;
+  try {
+    let res = true;
+    if (type === 'load') {
+      // the ffmpeg core script is prepended to this worker's source, and the wasm bytes are passed in,
+      // so nothing is fetched from inside the worker (this keeps it working when opened from file://)
+      core = await self.createFFmpegCore({
+        wasmBinary: data.wasm,
+        mainScriptUrlOrBlob: 'ffmpeg-core.js#' + btoa(JSON.stringify({ wasmURL: 'ffmpeg-core.wasm', workerURL: '' }))
+      });
+      core.setLogger((d) => self.postMessage({ type: 'log', data: d }));
+      core.setProgress((d) => self.postMessage({ type: 'progress', data: d }));
+    } else if (type === 'exec') {
+      core.setTimeout(-1);
+      core.exec(...data.args);
+      res = core.ret;
+      core.reset();
+    } else if (type === 'write') {
+      core.FS.writeFile(data.path, data.data);
+    } else if (type === 'read') {
+      const u = core.FS.readFile(data.path);
+      self.postMessage({ id, type: 'ok', data: u }, [u.buffer]);
+      return;
+    } else if (type === 'unlink') {
+      try { core.FS.unlink(data.path); } catch (_) {}
+    } else if (type === 'mount') {
+      try { core.FS.mkdir(data.dir); } catch (_) {}
+      core.FS.mount(core.FS.filesystems.WORKERFS, { files: data.files }, data.dir);
+    } else if (type === 'unmount') {
+      try { core.FS.unmount(data.dir); } catch (_) {}
+    }
+    self.postMessage({ id, type: 'ok', data: res });
+  } catch (err) {
+    self.postMessage({ id, type: 'err', data: String((err && err.message) || err) });
+  }
+};
+</script>
+
+<!-- DSP worker: stem separation + transient alignment -->
+<script type="text/plain" id="dspWorkerSrc">
+const progress = (p, label) => self.postMessage({ type: 'progress', p, label });
+
+function FFT(N) {
+  this.N = N;
+  const lv = Math.round(Math.log2(N));
+  this.rev = new Uint32Array(N);
+  for (let i = 0; i < N; i++) { let r = 0, x = i; for (let b = 0; b < lv; b++) { r = (r << 1) | (x & 1); x >>= 1; } this.rev[i] = r; }
+  this.cs = new Float64Array(N >> 1); this.sn = new Float64Array(N >> 1);
+  for (let i = 0; i < (N >> 1); i++) { this.cs[i] = Math.cos(2 * Math.PI * i / N); this.sn[i] = Math.sin(2 * Math.PI * i / N); }
+  this.re = new Float64Array(N); this.im = new Float64Array(N);
+}
+FFT.prototype.run = function (inverse) {
+  const N = this.N, re = this.re, im = this.im, rev = this.rev, cs = this.cs, sn = this.sn;
+  for (let i = 0; i < N; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  const sg = inverse ? 1 : -1;
+  for (let size = 2; size <= N; size <<= 1) {
+    const half = size >> 1, step = N / size;
+    for (let i = 0; i < N; i += size) {
+      for (let j = 0, k = 0; j < half; j++, k += step) {
+        const a = i + j, b = a + half, c = cs[k], s = sg * sn[k];
+        const tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+      }
+    }
+  }
+  if (inverse) { const inv = 1 / N; for (let i = 0; i < N; i++) { re[i] *= inv; im[i] *= inv; } }
+};
+
+// Running median along a strided sequence, zero padded at the ends. O(n*k) with tiny constants.
+function medfilt(src, off, stride, n, k, dst, win) {
+  const h = k >> 1;
+  let m = 0;
+  for (let p = -h; p <= h; p++) {
+    const v = (p >= 0 && p < n) ? src[off + p * stride] : 0;
+    let j = m++; while (j > 0 && win[j - 1] > v) { win[j] = win[j - 1]; j--; } win[j] = v;
+  }
+  for (let i = 0; i < n; i++) {
+    dst[off + i * stride] = win[h];
+    const po = i - h, pi = i + h + 1;
+    const vo = (po >= 0 && po < n) ? src[off + po * stride] : 0;
+    const vi = (pi >= 0 && pi < n) ? src[off + pi * stride] : 0;
+    if (vo === vi) continue;
+    let lo = 0, hi = k - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (win[mid] < vo) lo = mid + 1; else hi = mid; }
+    let idx = lo;
+    if (vi > vo) { while (idx < k - 1 && win[idx + 1] < vi) { win[idx] = win[idx + 1]; idx++; } }
+    else { while (idx > 0 && win[idx - 1] > vi) { win[idx] = win[idx - 1]; idx--; } }
+    win[idx] = vi;
+  }
+}
+
+// One harmonic/percussive masking pass over a stereo signal.
+// Stereo trick: L goes in the real part, R in the imaginary part of one complex FFT.
+// The mask is real and symmetric, so masking the packed spectrum masks both channels.
+function hpssPass(L, R, N, K, maskFn, p0, p1, label) {
+  const { kT, kF, kTlo, kFlo, fcut, sr } = K;
+  const hop = N >> 2, len = L.length, nb = (N >> 1) + 1, PAD = 3;
+  const F = Math.ceil(len / hop) + PAD;
+  const w = new Float64Array(N);
+  for (let n = 0; n < N; n++) w[n] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * n / N));
+  const outL = new Float32Array(len), outR = new Float32Array(len);
+  const fft = new FFT(N), re = fft.re, im = fft.im;
+  const kcut = Math.min(nb, Math.round(fcut / sr * N));
+  const h = Math.max(kT, kTlo) >> 1, B = 256, maxNF = B + 2 * h;
+  const mags = new Float32Array(maxNF * nb), H = new Float32Array(maxNF * nb), P = new Float32Array(maxNF * nb);
+  const zr = new Float32Array(B * N), zi = new Float32Array(B * N);
+  const winT = new Float64Array(Math.max(kT, kTlo)), winF = new Float64Array(Math.max(kF, kFlo)), Plo = new Float32Array(nb);
+  const nlo = Math.min(nb, kcut + kFlo);
+  const scale = 0.5, Nm = N - 1, half = N >> 1;
+  let lastPost = 0;
+  for (let b0 = 0; b0 < F; b0 += B) {
+    const b1 = Math.min(F, b0 + B), f0 = Math.max(0, b0 - h), f1 = Math.min(F, b1 + h), nf = f1 - f0;
+    for (let f = f0; f < f1; f++) {
+      const s0 = (f - PAD) * hop;
+      if (s0 >= 0 && s0 + N <= len) { for (let n = 0; n < N; n++) { re[n] = L[s0 + n] * w[n]; im[n] = R[s0 + n] * w[n]; } }
+      else { for (let n = 0; n < N; n++) { const s = s0 + n; if (s >= 0 && s < len) { re[n] = L[s] * w[n]; im[n] = R[s] * w[n]; } else { re[n] = 0; im[n] = 0; } } }
+      fft.run(false);
+      const row = (f - f0) * nb;
+      for (let k = 0; k < nb; k++) {
+        const j = (N - k) & Nm, a = re[k], bb = im[k], c = re[j], d = im[j];
+        const s1 = a + c, s2 = bb - d, s3 = a - c, s4 = bb + d;
+        mags[row + k] = 0.5 * (Math.sqrt(s1 * s1 + s2 * s2) + Math.sqrt(s3 * s3 + s4 * s4));
+      }
+      if (f >= b0 && f < b1) { const o = (f - b0) * N; for (let n = 0; n < N; n++) { zr[o + n] = re[n]; zi[o + n] = im[n]; } }
+    }
+    for (let k = 0; k < nb; k++) medfilt(mags, k, nb, nf, k < kcut ? kTlo : kT, H, winT);
+    for (let f = b0; f < b1; f++) {
+      const row = (f - f0) * nb;
+      medfilt(mags, row, 1, nb, kF, P, winF);
+      if (kcut > 0) { medfilt(mags.subarray(row, row + nlo), 0, 1, nlo, kFlo, Plo, winF); for (let k = 0; k < kcut; k++) P[row + k] = Plo[k]; }
+    }
+    for (let f = b0; f < b1; f++) {
+      const row = (f - f0) * nb, o = (f - b0) * N;
+      for (let n = 0; n < N; n++) { re[n] = zr[o + n]; im[n] = zi[o + n]; }
+      for (let k = 0; k < nb; k++) {
+        const m = maskFn(H[row + k], P[row + k]);
+        re[k] *= m; im[k] *= m;
+        if (k > 0 && k < half) { const j = N - k; re[j] *= m; im[j] *= m; }
+      }
+      fft.run(true);
+      const s0 = (f - PAD) * hop;
+      for (let n = 0; n < N; n++) { const s = s0 + n; if (s >= 0 && s < len) { const g = w[n] * scale; outL[s] += re[n] * g; outR[s] += im[n] * g; } }
+    }
+    const now = Date.now();
+    if (now - lastPost > 120) { lastPost = now; progress(p0 + (p1 - p0) * (b1 / F), label); }
+  }
+  return [outL, outR];
+}
+
+function separate(L, R, sr, aggr) {
+  // aggr 0..1. Stage 1 strips clearly tonal content with a long window;
+  // stage 2 picks percussive energy out of what is left with a short window.
+  const b1 = 0.7 + 0.8 * aggr;          // >1 sends more to stage 2
+  const b2 = 2.0 - 1.3 * aggr;          // <1 calls more energy "drums"
+  const scaleN = sr > 60000 ? 2 : 1;
+  const N1 = 4096 * scaleN, N2 = 1024 * scaleN;
+  const eps = 1e-12;
+  const [rL, rR] = hpssPass(L, R, N1, { kT: 17, kF: 17, kTlo: 31, kFlo: 7, fcut: 250, sr }, (H, P) => { const p = b1 * P; const pp = p * p; return pp / (H * H + pp + eps); }, 0, 0.45, 'Separating: removing tonal parts');
+  const [dL, dR] = hpssPass(rL, rR, N2, { kT: 17, kF: 17, kTlo: 41, kFlo: 3, fcut: 300, sr }, (H, P) => { const h = b2 * H; const pp = P * P; return pp / (pp + h * h + eps); }, 0.45, 1, 'Separating: isolating drum hits');
+  return [dL, dR];
+}
+
+// Multi-band onset (transient) envelopes: log-compressed spectral flux per band
+// (low = kick, mid = snare/toms, high = hats/cymbals), local mean removed, half-wave rectified.
+const BANDS = [[30, 160], [160, 3000], [3000, 16000]];
+function onsetBands(x, sr, hop, N) {
+  if (x.length < N + hop) { const y = new Float32Array(N + hop); y.set(x); x = y; }
+  const F = Math.floor((x.length - N) / hop) + 1, nB = BANDS.length;
+  const raw = BANDS.map(() => new Float32Array(F));
+  const fft = new FFT(N), re = fft.re, im = fft.im, nb = (N >> 1) + 1, Nm = N - 1;
+  const w = new Float64Array(N); for (let n = 0; n < N; n++) w[n] = 0.5 - 0.5 * Math.cos(2 * Math.PI * n / N);
+  const edges = BANDS.map(([lo, hi]) => [Math.max(1, Math.round(lo / sr * N)), Math.min(nb, Math.round(hi / sr * N))]);
+  const kmax = edges[nB - 1][1];
+  const g = 400 / N;
+  let prev = new Float32Array(nb), cur = new Float32Array(nb), cur2 = new Float32Array(nb);
+  const flux = (A, B, f) => { for (let q = 0; q < nB; q++) { const [k0, k1] = edges[q]; let fl = 0; for (let k = k0; k < k1; k++) { const dd = A[k] - B[k]; if (dd > 0) fl += dd; } raw[q][f] = fl / (k1 - k0); } };
+  for (let f = 0; f < F; f += 2) {
+    const s0 = f * hop, s1 = (f + 1) * hop, two = f + 1 < F;
+    for (let n = 0; n < N; n++) { re[n] = x[s0 + n] * w[n]; im[n] = two ? x[s1 + n] * w[n] : 0; }
+    fft.run(false);
+    for (let k = 0; k < kmax; k++) {
+      const j = (N - k) & Nm, a = re[k], b = im[k], c = re[j], d = im[j];
+      const s1r = a + c, s1i = b - d, s2r = b + d, s2i = c - a;
+      cur[k] = Math.log1p(g * 0.5 * Math.sqrt(s1r * s1r + s1i * s1i));
+      cur2[k] = Math.log1p(g * 0.5 * Math.sqrt(s2r * s2r + s2i * s2i));
+    }
+    flux(cur, prev, f);
+    if (two) { flux(cur2, cur, f + 1); const t = prev; prev = cur2; cur2 = t; }
+    else { const t = prev; prev = cur; cur = t; }
+  }
+  const W = Math.max(1, Math.round(0.15 * sr / hop));
+  return raw.map((env) => {
+    env[0] = 0;
+    const cs = new Float64Array(F + 1); for (let i = 0; i < F; i++) cs[i + 1] = cs[i] + env[i];
+    const out = new Float32Array(F);
+    for (let i = 0; i < F; i++) { const a = Math.max(0, i - W), b = Math.min(F, i + W + 1); const v = env[i] - (cs[b] - cs[a]) / (b - a); out[i] = v > 0 ? v : 0; }
+    return out;
+  });
+}
+function sumBands(bands) { const o = new Float32Array(bands[0].length); bands.forEach((b) => { const s = 1 / (pct(b, 0.99) || 1); for (let i = 0; i < o.length; i++) o[i] += b[i] * s; }); return o; }
+function pct(a, q) { const step = Math.max(1, Math.floor(a.length / 20000)); const t = []; for (let i = 0; i < a.length; i += step) t.push(a[i]); t.sort((x, y) => x - y); return t[Math.floor((t.length - 1) * q)]; }
+
+function znorm(a) {
+  let m = 0; for (let i = 0; i < a.length; i++) m += a[i]; m /= a.length || 1;
+  let v = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - m; v += d * d; }
+  const s = Math.sqrt(v / (a.length || 1)) || 1;
+  const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = (a[i] - m) / s;
+  return o;
+}
+
+// Summed cross-correlation over bands: c[lag] = sum_b sum_n A_b[n] B_b[n-lag]
+function xcorrBands(As, Bs) {
+  const na = As[0].length, nb = Bs[0].length; let M = 1; while (M < na + nb) M <<= 1;
+  const fa = new FFT(M), accR = new Float64Array(M), accI = new Float64Array(M);
+  for (let q = 0; q < As.length; q++) {
+    // pack A in real, B in imaginary part; split spectra afterwards
+    fa.re.fill(0); fa.im.fill(0); fa.re.set(As[q]); fa.im.set(Bs[q]); fa.run(false);
+    const re = fa.re, im = fa.im;
+    for (let k = 0; k < M; k++) {
+      const j = (M - k) & (M - 1), a = re[k], b = im[k], c = re[j], d = im[j];
+      const xr = 0.5 * (a + c), xi = 0.5 * (b - d);      // A spectrum
+      const yr = 0.5 * (b + d), yi = 0.5 * (c - a);      // B spectrum
+      accR[k] += xr * yr + xi * yi; accI[k] += xi * yr - xr * yi; // A * conj(B)
+    }
+  }
+  fa.re.set(accR); fa.im.set(accI); fa.run(true);
+  const c = fa.re.slice();
+  return (lag) => c[((lag % M) + M) % M];
+}
+
+function globalCandidates(As, Bs, hopSec) {
+  const get = xcorrBands(As, Bs), na = As[0].length, nb = Bs[0].length;
+  const minOv = Math.min(Math.round(8 / hopSec), Math.floor(0.4 * Math.min(na, nb)));
+  const lo = -(nb - minOv), hi = na - minOv;
+  let sum = 0, sum2 = 0, cnt = 0; const peaks = [];
+  for (let l = lo; l <= hi; l++) {
+    const v = get(l); sum += v; sum2 += v * v; cnt++;
+    if (v > get(l - 1) && v >= get(l + 1)) peaks.push([l, v]);
+  }
+  const mean = sum / cnt, sd = Math.sqrt(Math.max(1e-12, sum2 / cnt - mean * mean));
+  peaks.sort((x, y) => y[1] - x[1]);
+  const ex = Math.round(0.25 / hopSec), picked = [];
+  for (const [l, v] of peaks) { if (picked.every((p) => Math.abs(p.l - l) > ex)) picked.push({ l, v }); if (picked.length >= 4) break; }
+  return picked.map(({ l, v }) => {
+    const ym = get(l - 1), yp = get(l + 1), den = ym - 2 * v + yp;
+    const d = den < 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (ym - yp) / den)) : 0;
+    return { lag: l + d, z: (v - mean) / sd, score: v };
+  });
+}
+
+function localPeak(As, Bs, lo, hi, lagC, D) {
+  let best = -Infinity, bl = 0; const vals = new Float64Array(2 * D + 1), nb = Bs[0].length;
+  for (let q = -D; q <= D; q++) {
+    const lag = lagC + q; let s = 0, ea = 0, eb = 0;
+    const n0 = Math.max(lo, lag), n1 = Math.min(hi, nb + lag);
+    for (let k = 0; k < As.length; k++) { const A = As[k], B = Bs[k]; for (let n = n0; n < n1; n++) { const a = A[n], b = B[n - lag]; s += a * b; ea += a * a; eb += b * b; } }
+    const r = (ea > 0 && eb > 0) ? s / Math.sqrt(ea * eb) : 0;
+    vals[q + D] = r; if (r > best) { best = r; bl = q; }
+  }
+  if (bl === -D || bl === D) return null;
+  const ym = vals[bl + D - 1], y0 = vals[bl + D], yp = vals[bl + D + 1], den = ym - 2 * y0 + yp;
+  const d = den < 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (ym - yp) / den)) : 0;
+  return { lag: lagC + bl + d, r: best };
+}
+
+// Refine one candidate lag with short windows across the overlap and fit offset + drift.
+function refine(As, Bs, cand, hopSec, wantDrift) {
+  const na = As[0].length, nb = Bs[0].length;
+  const W = Math.round(8 / hopSec), step = Math.round(4 / hopSec), D = Math.round(0.1 / hopSec);
+  const lagC = Math.round(cand.lag);
+  const startN = Math.max(0, lagC), endN = Math.min(na, nb + lagC);
+  const windows = [];
+  const Wuse = Math.min(W, Math.max(Math.round(3 / hopSec), endN - startN));
+  for (let n = startN; n + Wuse <= endN; n += step) {
+    const pk = localPeak(As, Bs, n, n + Wuse, lagC, D);
+    if (pk && pk.r > 0.1) windows.push({ t: (n + Wuse / 2) * hopSec, lag: pk.lag * hopSec, r: pk.r });
+  }
+  let a = cand.lag * hopSec, b = 0, rms = 0, used = 0, meanR = 0;
+  if (windows.length >= 2) {
+    let keep = windows.map(() => true);
+    const fit = (withSlope) => {
+      let sw = 0, st = 0, sl = 0, stt = 0, stl = 0;
+      windows.forEach((w, i) => { if (!keep[i]) return; const wt = w.r * w.r; sw += wt; st += wt * w.t; sl += wt * w.lag; stt += wt * w.t * w.t; stl += wt * w.t * w.lag; });
+      if (!withSlope || sw === 0) return { a: sl / sw, b: 0 };
+      const den = sw * stt - st * st; if (Math.abs(den) < 1e-9) return { a: sl / sw, b: 0 };
+      const bb = (sw * stl - st * sl) / den; return { a: (sl - bb * st) / sw, b: bb };
+    };
+    let f = fit(wantDrift);
+    for (let it = 0; it < 3; it++) {
+      const k2 = windows.map((w) => Math.abs(w.lag - (f.a + f.b * w.t)) < 0.008);
+      if (k2.filter(Boolean).length < 2) break;
+      keep = k2; f = fit(wantDrift);
+    }
+    const kept = windows.filter((_, i) => keep[i]);
+    const span = kept.length ? kept[kept.length - 1].t - kept[0].t : 0;
+    if (wantDrift && (kept.length < 4 || span < 20 || Math.abs(f.b) > 0.01)) f = fit(false);
+    a = f.a; b = f.b; used = kept.length;
+    let se = 0; kept.forEach((w) => { const d = w.lag - (a + b * w.t); se += d * d; meanR += w.r; }); rms = Math.sqrt(se / Math.max(1, kept.length)); meanR /= Math.max(1, kept.length);
+    windows.forEach((w, i) => w.used = keep[i]);
+  }
+  return { a, b, z: cand.z, score: cand.score, windows, used, nWin: windows.length, rms, meanR };
+}
+
+function align(v, dr, mx, sr, wantDrift) {
+  const hop = 128, N = 1024, hopSec = hop / sr;
+  progress(0.05, 'Aligning: finding transients in the video audio');
+  const bV = onsetBands(v, sr, hop, N);
+  progress(0.3, 'Aligning: finding transients in the song drums');
+  const bD = onsetBands(dr, sr, hop, N);
+  progress(0.55, 'Aligning: finding transients in the full song');
+  const bM = onsetBands(mx, sr, hop, N);
+  progress(0.75, 'Aligning: cross-correlating kick, snare and cymbal bands');
+  const zV = bV.map(znorm), zD = bD.map(znorm), zM = bM.map(znorm);
+  const cD = globalCandidates(zV, zD, hopSec), cM = globalCandidates(zV, zM, hopSec);
+  const useD = (cD[0] ? cD[0].z : 0) >= (cM[0] ? cM[0].z : 0) * 0.9;
+  const cands = useD ? cD : cM, Bs = useD ? zD : zM;
+  progress(0.9, 'Aligning: refining and checking drift');
+  const models = cands.map((c) => refine(zV, Bs, c, hopSec, wantDrift));
+  const top = models[0] || { a: 0, b: 0, z: 0, score: 1, windows: [], used: 0, nWin: 0, rms: 0 };
+  models.forEach((m) => m.rel = m.score / (top.score || 1));
+  const ratio = models[1] ? 1 / Math.max(1e-6, models[1].rel) : 9;
+  return Object.assign({}, top, { ratio, method: useD ? 'drums' : 'mix', hop, envV: sumBands(bV), envD: sumBands(bD),
+    candidates: models.map((m) => ({ a: m.a, b: m.b, rel: m.rel, z: m.z, used: m.used, nWin: m.nWin, rms: m.rms, windows: m.windows })) });
+}
+
+self.onmessage = (e) => {
+  const d = e.data;
+  try {
+    if (d.type === 'separate') {
+      const [dL, dR] = separate(d.L, d.R, d.sr, d.aggr);
+      self.postMessage({ type: 'done', dL, dR }, [dL.buffer, dR.buffer]);
+    } else if (d.type === 'align') {
+      const r = align(d.v, d.d, d.m, d.sr, d.drift);
+      self.postMessage({ type: 'done', result: r }, [r.envV.buffer, r.envD.buffer]);
+    }
+  } catch (err) {
+    self.postMessage({ type: 'error', message: String((err && err.stack) || err) });
+  }
+};
+</script>
+
+<script>
+'use strict';
+const SR = 44100;
+const CORE_VERSION = '0.12.6';
+const CDN_BASES = window.DRUMSTEM_CDN_BASES || [
+  `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${CORE_VERSION}/dist/umd/`,
+  `https://unpkg.com/@ffmpeg/core@${CORE_VERSION}/dist/umd/`
+];
+const $ = (s) => document.querySelector(s);
+const logEl = $('#log');
+function log(msg) { const t = new Date().toLocaleTimeString(); logEl.textContent += `[${t}] ${msg}\n`; logEl.scrollTop = logEl.scrollHeight; }
+const fmtTime = (s) => { if (!isFinite(s)) return '–'; const sign = s < 0 ? '−' : ''; s = Math.abs(s); const m = Math.floor(s / 60); const r = s - m * 60; return `${sign}${m}:${r.toFixed(3).padStart(6, '0')}`; };
+const fmtBytes = (n) => n > 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : (n / 1e3).toFixed(0) + ' KB';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function setProg(prefix, p, label) {
+  const wrap = $('#' + prefix + 'Prog'); if (wrap) wrap.classList.remove('hidden');
+  if (label != null) $('#' + prefix + 'ProgLbl').textContent = label;
+  $('#' + prefix + 'ProgBar').style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%';
+  $('#' + prefix + 'ProgPct').textContent = p > 0 ? Math.round(p * 100) + '%' : '';
+}
+function setBar(lblId, barId, pctId, p, label) {
+  if (label != null) $(lblId).textContent = label;
+  $(barId).style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%';
+  $(pctId).textContent = p > 0 && p < 1 ? Math.round(p * 100) + '%' : '';
+}
+function showNotice(id, html, isErr) { const el = $(id); el.innerHTML = html; el.classList.toggle('err', !!isErr); el.classList.remove('hidden'); }
+function hideNotice(id) { $(id).classList.add('hidden'); }
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+const baseName = (n) => n.replace(/\.[^.]+$/, '');
+const extOf = (n) => (n.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+
+/* ---------------- ffmpeg.wasm engine ---------------- */
+async function fetchBytes(url, onBytes) {
+  const r = await fetch(url, { mode: 'cors' });
+  if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
+  const total = +r.headers.get('content-length') || 0;
+  if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); onBytes(b.byteLength, b.byteLength); return b; }
+  const reader = r.body.getReader(); const chunks = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onBytes(got, total); }
+  return await new Blob(chunks).arrayBuffer();
+}
+class Engine {
+  constructor() { this.w = null; this.pending = new Map(); this.seq = 0; this.lines = []; this.onProgress = null; this.ready = null; }
+  load() { if (!this.ready) this.ready = this._load(); return this.ready; }
+  async _load() {
+    setEngine('busy', 'Loading media engine…');
+    let lastErr;
+    for (const base of CDN_BASES) {
+      try {
+        log('Loading ffmpeg.wasm from ' + base);
+        const coreText = new TextDecoder().decode(await fetchBytes(base + 'ffmpeg-core.js', () => {}));
+        const wasm = await fetchBytes(base + 'ffmpeg-core.wasm', (g, t) => {
+          setEngine('busy', t ? `Downloading media engine ${Math.round(g / t * 100)}% of ${fmtBytes(t)}` : `Downloading media engine ${fmtBytes(g)}`);
+        });
+        setEngine('busy', 'Starting media engine…');
+        this._spawn(coreText);
+        await this.call('load', { wasm }, [wasm]);
+        setEngine('ok', 'Media engine ready');
+        log('ffmpeg.wasm ready');
+        return;
+      } catch (e) { lastErr = e; log('Engine load failed from ' + base + ': ' + e.message); this._kill(); }
+    }
+    this.ready = null;
+    setEngine('err', 'Media engine failed to load');
+    throw new Error('Could not load ffmpeg.wasm from any CDN (' + (lastErr && lastErr.message) + '). Check your internet connection or content blockers.');
+  }
+  _spawn(coreText) {
+    const src = coreText + '\n;\n' + document.getElementById('ffWorkerSrc').textContent;
+    this.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    this.w.onmessage = (e) => {
+      const { id, type, data } = e.data;
+      if (type === 'log') { this.lines.push(data.message); return; }
+      if (type === 'progress') { this.onProgress && this.onProgress(data); return; }
+      const p = this.pending.get(id); if (!p) return; this.pending.delete(id);
+      type === 'ok' ? p.res(data) : p.rej(new Error(data));
+    };
+    this.w.onerror = (e) => { for (const p of this.pending.values()) p.rej(new Error(e.message || 'ffmpeg worker crashed')); this.pending.clear(); };
+  }
+  _kill() { if (this.w) this.w.terminate(); this.w = null; }
+  call(type, data, transfer = []) {
+    return new Promise((res, rej) => { const id = ++this.seq; this.pending.set(id, { res, rej }); this.w.postMessage({ id, type, data }, transfer); });
+  }
+  async exec(args, onProgress) {
+    this.lines = []; this.onProgress = onProgress || null;
+    log('ffmpeg ' + args.join(' '));
+    const ret = await this.call('exec', { args });
+    this.onProgress = null;
+    return { ret, out: this.lines.join('\n') };
+  }
+}
+const ff = new Engine();
+function setEngine(kind, text) { $('#engineDot').className = 'dot ' + kind; $('#engineText').textContent = text; }
+
+function parseInfo(out) {
+  const info = { duration: NaN, vcodec: null, acodec: null, size: null, fps: null };
+  const d = out.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/); if (d) info.duration = +d[1] * 3600 + +d[2] * 60 + +d[3];
+  const v = out.match(/Stream #0:\d+[^:]*: Video: ([\w-]+)([^\n]*)/); if (v) { info.vcodec = v[1]; const sz = v[2].match(/(\d{2,5})x(\d{2,5})/); if (sz) info.size = sz[1] + '×' + sz[2]; const fps = v[2].match(/([\d.]+) fps/); if (fps) info.fps = fps[1]; }
+  const a = out.match(/Stream #0:\d+[^:]*: Audio: ([\w-]+)/); if (a) info.acodec = a[1];
+  return info;
+}
+async function decodeToFloat(path, outName, onProgress) {
+  const { ret } = await ff.exec(['-hide_banner', '-i', path, '-map', '0:a:0', '-vn', '-ac', '2', '-ar', String(SR), '-f', 'f32le', outName], onProgress);
+  if (ret !== 0) throw new Error('ffmpeg could not decode the audio (code ' + ret + '). See the log.');
+  const u8 = await ff.call('read', { path: outName });
+  await ff.call('unlink', { path: outName });
+  const f = new Float32Array(u8.buffer, u8.byteOffset, u8.byteLength >> 2);
+  const n = f.length >> 1, L = new Float32Array(n), R = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 2) { L[i] = f[j]; R[i] = f[j + 1]; }
+  return [L, R];
+}
+
+/* ---------------- state ---------------- */
+const S = {
+  video: null, videoPath: null, videoExt: 'mp4', info: null, vL: null, vR: null, duration: NaN,
+  song: null, sL: null, sR: null, dL: null, dR: null, oL: null, oR: null,
+  align: null, sepRun: 0, alnRun: 0, separating: false, aligning: false, exporting: false
+};
+
+/* ---------------- file inputs ---------------- */
+function wireDrop(dropId, inputId, handler) {
+  const drop = $(dropId), input = $(inputId);
+  input.addEventListener('change', () => { if (input.files[0]) handler(input.files[0]); input.value = ''; });
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) handler(f); });
+}
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => e.preventDefault());
+
+async function onVideo(file) {
+  const ext = extOf(file.name);
+  if (!['mp4', 'mov', 'm4v', 'qt'].includes(ext) && !/^video\//.test(file.type)) { showNotice('#videoNotice', 'That does not look like an MP4 or MOV file.', true); return; }
+  stopPreview();
+  S.video = file; S.videoExt = ext === 'mov' || ext === 'qt' ? 'mov' : 'mp4'; S.vL = S.vR = null; S.align = null; S.info = null;
+  resetAlignUI(); resetExport(); hideNotice('#videoNotice');
+  $('#videoDl').classList.add('hidden');
+  $('#videoMeta').classList.remove('hidden');
+  $('#videoMeta').innerHTML = `<b>${esc(file.name)}</b> · ${fmtBytes(file.size)}`;
+  const vid = $('#video'); vid.src = URL.createObjectURL(file);
+  try {
+    setProg('video', 0.02, 'Loading media engine…');
+    await ff.load();
+    await ff.call('unmount', { dir: '/vin' });
+    const named = new File([file], 'input.' + S.videoExt, { type: file.type });
+    await ff.call('mount', { dir: '/vin', files: [named] });
+    S.videoPath = '/vin/input.' + S.videoExt;
+    setProg('video', 0.1, 'Reading tracks…');
+    const probe = await ff.exec(['-hide_banner', '-i', S.videoPath]);
+    S.info = parseInfo(probe.out);
+    if (!S.info.vcodec) throw new Error('No video track found in this file.');
+    S.duration = S.info.duration;
+    $('#videoMeta').innerHTML = `<b>${esc(file.name)}</b> · ${fmtBytes(file.size)}<br>Video: <b>${esc(S.info.vcodec)}</b>${S.info.size ? ' ' + S.info.size : ''}${S.info.fps ? ' @ ' + S.info.fps + ' fps' : ''} · Audio: <b>${esc(S.info.acodec || 'none')}</b> · Length <b>${fmtTime(S.duration)}</b>`;
+    if (S.info.acodec) {
+      setProg('video', 0.15, 'Extracting audio track…');
+      const [L, R] = await decodeToFloat(S.videoPath, '/vaudio.f32', (p) => { const t = p.time / 1e6; if (S.duration) setProg('video', 0.15 + 0.85 * Math.min(1, t / S.duration), 'Extracting audio track…'); });
+      S.vL = L; S.vR = R; buildBuffers();
+      if (!isFinite(S.duration)) S.duration = L.length / SR;
+    } else {
+      showNotice('#videoNotice', 'This video has no audio track, so automatic alignment is not possible. The song will start at 0:00; use the timing nudge to line it up.');
+    }
+    setProg('video', 1, S.info.acodec ? 'Video and audio tracks extracted' : 'Video track ready (no audio)');
+    $('#videoDl').classList.remove('hidden');
+    $('#dlVideoAudio').disabled = !S.vL;
+    log(`Video loaded: ${S.info.vcodec}, audio ${S.info.acodec || 'none'}, ${S.duration.toFixed(3)} s`);
+    pipeline();
+  } catch (e) {
+    log('Video error: ' + e.message);
+    setProg('video', 0, 'Failed');
+    showNotice('#videoNotice', esc(e.message), true);
+  }
+  updateButtons();
+}
+
+async function onSong(file) {
+  const ext = extOf(file.name);
+  stopPreview();
+  S.song = file; S.sL = S.sR = S.dL = S.dR = S.oL = S.oR = null; S.align = null; S.sepRun++;
+  buildBuffers(); resetAlignUI(); resetExport();
+  $('#stemDl').classList.add('hidden');
+  $('#songMeta').classList.remove('hidden');
+  $('#songMeta').innerHTML = `<b>${esc(file.name)}</b> · ${fmtBytes(file.size)}`;
+  try {
+    setProg('song', 0.02, 'Loading media engine…');
+    await ff.load();
+    await ff.call('unmount', { dir: '/sin' });
+    const named = new File([file], 'song.' + (ext || 'bin'), { type: file.type });
+    await ff.call('mount', { dir: '/sin', files: [named] });
+    const path = '/sin/' + named.name;
+    setProg('song', 0.1, 'Decoding…');
+    const probe = await ff.exec(['-hide_banner', '-i', path]);
+    const info = parseInfo(probe.out);
+    if (!info.acodec) throw new Error('No audio stream found in this file.');
+    const [L, R] = await decodeToFloat(path, '/song.f32', (p) => { const t = p.time / 1e6; if (info.duration) setProg('song', 0.1 + 0.9 * Math.min(1, t / info.duration), 'Decoding…'); });
+    await ff.call('unmount', { dir: '/sin' });
+    S.sL = L; S.sR = R;
+    $('#songMeta').innerHTML = `<b>${esc(file.name)}</b> · ${fmtBytes(file.size)}<br>Codec: <b>${esc(info.acodec)}</b> · Length <b>${fmtTime(L.length / SR)}</b>`;
+    setProg('song', 1, 'Decoded');
+    log(`Song decoded: ${info.acodec}, ${(L.length / SR).toFixed(2)} s`);
+    pipeline();
+  } catch (e) {
+    log('Song error: ' + e.message);
+    setProg('song', 0, 'Failed: ' + e.message);
+  }
+  updateButtons();
+}
+wireDrop('#videoDrop', '#videoInput', onVideo);
+wireDrop('#songDrop', '#songInput', onSong);
+
+/* ---------------- DSP worker ---------------- */
+function runDSP(msg, transfer, onProgress) {
+  return new Promise((res, rej) => {
+    const src = document.getElementById('dspWorkerSrc').textContent;
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    w.onmessage = (e) => {
+      const d = e.data;
+      if (d.type === 'progress') { onProgress && onProgress(d.p, d.label); return; }
+      w.terminate();
+      d.type === 'done' ? res(d) : rej(new Error(d.message));
+    };
+    w.onerror = (e) => { w.terminate(); rej(new Error(e.message || 'DSP worker crashed (possibly out of memory)')); };
+    w.postMessage(msg, transfer);
+  });
+}
+const mono = (L, R) => { const m = new Float32Array(L.length); for (let i = 0; i < L.length; i++) m[i] = 0.5 * (L[i] + R[i]); return m; };
+const aggrVal = () => +$('#aggr').value / 100;
+$('#aggr').addEventListener('input', () => { const v = +$('#aggr').value; $('#aggrOut').textContent = v < 30 ? 'Gentle' : v > 70 ? 'Aggressive' : 'Balanced'; });
+
+async function pipeline() {
+  if (S.sL && !S.dL && !S.separating) await doSeparate();
+  if (S.dL && S.video && S.info && !S.align && !S.aligning) await doAlign();
+  updateButtons();
+}
+
+async function doSeparate() {
+  S.separating = true; updateButtons();
+  const run = ++S.sepRun; const t0 = performance.now();
+  try {
+    setBar('#sepLbl', '#sepBar', '#sepPct', 0.01, 'Separating…');
+    const L = S.sL.slice(), R = S.sR.slice();
+    const r = await runDSP({ type: 'separate', L, R, sr: SR, aggr: aggrVal() }, [L.buffer, R.buffer], (p, l) => setBar('#sepLbl', '#sepBar', '#sepPct', p, l));
+    if (run !== S.sepRun) return;
+    S.dL = r.dL; S.dR = r.dR;
+    const n = S.sL.length; S.oL = new Float32Array(n); S.oR = new Float32Array(n);
+    for (let i = 0; i < n; i++) { S.oL[i] = S.sL[i] - S.dL[i]; S.oR[i] = S.sR[i] - S.dR[i]; }
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    setBar('#sepLbl', '#sepBar', '#sepPct', 1, `Separation done in ${secs} s`);
+    log(`Separation finished in ${secs} s (drum removal ${Math.round(aggrVal() * 100)}%)`);
+    $('#stemDl').classList.remove('hidden');
+    buildBuffers();
+  } catch (e) {
+    log('Separation error: ' + e.message);
+    setBar('#sepLbl', '#sepBar', '#sepPct', 0, 'Separation failed: ' + e.message);
+  } finally { S.separating = false; updateButtons(); if (run !== S.sepRun) setTimeout(pipeline, 0); }
+}
+
+async function doAlign() {
+  S.aligning = true; updateButtons();
+  const run = ++S.alnRun;
+  try {
+    if (!S.vL) {
+      S.align = { a: 0, b: 0, z: 0, method: 'none', windows: [], used: 0, rms: 0, envV: null, envD: null, hop: 128 };
+      setBar('#alnLbl', '#alnBar', '#alnPct', 1, 'Alignment skipped: video has no audio');
+    } else {
+      setBar('#alnLbl', '#alnBar', '#alnPct', 0.01, 'Aligning…');
+      const v = mono(S.vL, S.vR), d = mono(S.dL, S.dR), m = mono(S.sL, S.sR);
+      const r = await runDSP({ type: 'align', v, d, m, sr: SR, drift: $('#driftChk').checked }, [v.buffer, d.buffer, m.buffer], (p, l) => setBar('#alnLbl', '#alnBar', '#alnPct', p, l));
+      if (run !== S.alnRun) return;
+      S.align = r.result;
+      setBar('#alnLbl', '#alnBar', '#alnPct', 1, 'Alignment done');
+      log(`Alignment: offset ${S.align.a.toFixed(4)} s, drift ${(S.align.b * 1e6).toFixed(1)} ppm, z=${S.align.z.toFixed(1)}, ratio ${S.align.ratio.toFixed(2)}, locked on ${S.align.method}, ${S.align.used}/${S.align.windows.length} windows agree, rms ${(S.align.rms * 1000).toFixed(2)} ms; candidates ${S.align.candidates.map((c) => c.a.toFixed(3) + '@' + c.rel.toFixed(2)).join(', ')}`);
+    }
+    showAlign();
+  } catch (e) {
+    log('Alignment error: ' + e.message);
+    setBar('#alnLbl', '#alnBar', '#alnPct', 0, 'Alignment failed: ' + e.message);
+  } finally { S.aligning = false; updateButtons(); drawViz(); if (run !== S.alnRun && S.dL && S.video && !S.align) setTimeout(pipeline, 0); }
+}
+
+function renderCands() {
+  const A = S.align, box = $('#cands');
+  if (!A || !A.candidates || A.candidates.length < 2) { box.classList.add('hidden'); return; }
+  box.innerHTML = '<span class="note" style="margin:0">Sounds a beat or bar off? Other matches:</span>';
+  A.candidates.forEach((c, i) => {
+    const btn = document.createElement('button');
+    const sel = Math.abs(c.a - A.a) < 1e-6 && Math.abs(c.b - A.b) < 1e-9;
+    btn.textContent = `${c.a >= 0 ? '+' : '−'}${Math.abs(c.a).toFixed(3)} s · ${Math.round(c.rel * 100)}%${i === 0 ? ' (best)' : ''}`;
+    if (sel) btn.className = 'primary';
+    btn.onclick = () => { Object.assign(S.align, { a: c.a, b: c.b, used: c.used, windows: c.windows, rms: c.rms, z: c.z }); log(`Switched to candidate offset ${c.a.toFixed(4)} s`); showAlign(); drawViz(); if (!vid.paused) startAudio(); };
+    box.appendChild(btn);
+  });
+  box.classList.remove('hidden');
+}
+function showAlign() {
+  const A = S.align; if (!A) return;
+  renderCands();
+  $('#stOffset').innerHTML = A.method === 'none' ? '0:00.000' : (A.a >= 0 ? `${fmtTime(A.a)} <small>into the video</small>` : `${fmtTime(-A.a)} <small>before the video</small>`);
+  let conf = 'n/a', cls = '';
+  if (A.method !== 'none') {
+    const good = A.z > 10 && A.ratio > 1.25, ok = A.z > 6 && A.ratio > 1.08;
+    conf = good ? 'High' : ok ? 'Medium' : 'Low'; cls = good ? 'good' : ok ? 'warn' : 'bad';
+    conf += ` <small>z ${A.z.toFixed(0)}${A.used ? ` · ${A.used}/${A.windows.length} sections agree` : ''}</small>`;
+  }
+  $('#stConf').innerHTML = `<span class="${cls}">${conf}</span>`;
+  const ppm = A.b * 1e6;
+  $('#stDrift').innerHTML = A.method === 'none' ? 'n/a' : Math.abs(ppm) < 1 ? 'None <small>(not applied)</small>' : `${ppm > 0 ? '+' : ''}${ppm.toFixed(0)} ppm <small>${(Math.abs(A.b) * 60 * 1000).toFixed(1)} ms/min, corrected</small>`;
+  $('#stMethod').innerHTML = A.method === 'drums' ? 'Drum transients' : A.method === 'mix' ? 'Full-song transients' : 'Manual';
+  if (A.method !== 'none' && !(A.z > 6 && A.ratio > 1.08)) {
+    showNotice('#alignNotice', 'The match is not clear-cut. Either the song repeats the same pattern so several offsets fit (try the other matches above), or the video audio is a different performance, speech or noise. Check the preview and use the timing nudge if needed.');
+  } else hideNotice('#alignNotice');
+}
+function resetAlignUI() {
+  S.alnRun++; $('#cands').classList.add('hidden'); ['#stOffset', '#stConf', '#stDrift', '#stMethod'].forEach((id) => $(id).textContent = '–'); hideNotice('#alignNotice');
+  setBar('#alnLbl', '#alnBar', '#alnPct', 0, 'Alignment: waiting for both files');
+  if (!S.sL) setBar('#sepLbl', '#sepBar', '#sepPct', 0, 'Separation: waiting for a song');
+}
+$('#rerunBtn').addEventListener('click', () => {
+  stopPreview(); S.dL = S.dR = S.oL = S.oR = null; S.align = null; S.sepRun++; resetAlignUI(); resetExport(); pipeline();
+});
+$('#driftChk').addEventListener('change', () => { if (S.dL && S.video) { stopPreview(); S.align = null; resetAlignUI(); pipeline(); } });
+
+/* ---------------- mapping video time -> song time ---------------- */
+// Local lag model: song time = (1 - b) * videoTime - a - nudge
+const nudgeSec = () => +$('#nudge').value / 1000;
+function songTimeAt(t) { const A = S.align || { a: 0, b: 0 }; return (1 - A.b) * t - A.a - nudgeSec(); }
+const songRate = () => 1 - ((S.align && S.align.b) || 0);
+
+/* ---------------- preview ---------------- */
+let ctx = null, gOrig, gDrum, gOther, bufOrig = null, bufDrum = null, bufOther = null, srcs = [], playStart = null;
+function ensureCtx() {
+  if (ctx) return;
+  try { ctx = new AudioContext({ sampleRate: SR }); } catch (_) { ctx = new AudioContext(); }
+  gOrig = ctx.createGain(); gDrum = ctx.createGain(); gOther = ctx.createGain();
+  [gOrig, gDrum, gOther].forEach((g) => g.connect(ctx.destination));
+  applyGains(); buildBuffers();
+}
+function mkBuf(L, R) { if (!ctx || !L) return null; const b = ctx.createBuffer(2, L.length, SR); b.copyToChannel(L, 0); b.copyToChannel(R, 1); return b; }
+function buildBuffers() { if (!ctx) return; bufOrig = mkBuf(S.vL, S.vR); bufDrum = mkBuf(S.dL, S.dR); bufOther = mkBuf(S.oL, S.oR); }
+function gainVal(id) { return +$(id).value / 100; }
+function applyGains() {
+  $('#gOrigOut').textContent = $('#gOrig').value + '%'; $('#gDrumOut').textContent = $('#gDrum').value + '%'; $('#gOtherOut').textContent = $('#gOther').value + '%';
+  const v = +$('#nudge').value; $('#nudgeOut').textContent = (v > 0 ? '+' : '') + v + ' ms';
+  if (!ctx) return; const t = ctx.currentTime;
+  gOrig.gain.setTargetAtTime(gainVal('#gOrig'), t, 0.02); gDrum.gain.setTargetAtTime(gainVal('#gDrum'), t, 0.02); gOther.gain.setTargetAtTime(gainVal('#gOther'), t, 0.02);
+}
+['#gOrig', '#gDrum', '#gOther'].forEach((id) => $(id).addEventListener('input', applyGains));
+let nudgeTimer = null;
+$('#nudge').addEventListener('input', () => { applyGains(); drawViz(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => { if (!vid.paused) startAudio(); }, 120); });
+$('#nudgeReset').addEventListener('click', (e) => { e.preventDefault(); $('#nudge').value = 0; applyGains(); drawViz(); if (!vid.paused) startAudio(); });
+
+const vid = $('#video');
+function stopAudio() { srcs.forEach((s) => { try { s.stop(); } catch (_) {} s.disconnect(); }); srcs = []; playStart = null; }
+function startAudio() {
+  if (!ctx) return; stopAudio();
+  const vr = vid.playbackRate || 1, lead = 0.04, when = ctx.currentTime + lead;
+  const t0 = vid.currentTime + lead * vr;
+  if (bufOrig && t0 < bufOrig.duration) { const s = ctx.createBufferSource(); s.buffer = bufOrig; s.playbackRate.value = vr; s.connect(gOrig); s.start(when, Math.max(0, t0)); srcs.push(s); }
+  const tau = songTimeAt(t0), r = songRate() * vr;
+  [[bufDrum, gDrum], [bufOther, gOther]].forEach(([b, g]) => {
+    if (!b || tau >= b.duration) return;
+    const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = r; s.connect(g);
+    if (tau >= 0) s.start(when, tau); else s.start(when + (-tau) / r, 0);
+    srcs.push(s);
+  });
+  playStart = { ctxT: when, vidT: t0, vr };
+}
+function stopPreview() { if (!vid.paused) vid.pause(); stopAudio(); }
+vid.addEventListener('play', () => { ensureCtx(); if (ctx.state !== 'running') ctx.resume(); });
+vid.addEventListener('playing', () => { ensureCtx(); startAudio(); });
+vid.addEventListener('pause', stopAudio);
+vid.addEventListener('waiting', stopAudio);
+vid.addEventListener('seeking', stopAudio);
+vid.addEventListener('seeked', () => { if (!vid.paused && ctx) startAudio(); drawViz(); });
+vid.addEventListener('ratechange', () => { if (!vid.paused && ctx) startAudio(); });
+vid.addEventListener('volumechange', () => { if (!vid.muted) vid.muted = true; });
+vid.addEventListener('error', () => {
+  showNotice('#videoNotice', 'Your browser cannot play this video codec for preview (common for HEVC or ProRes .mov files). Alignment and export still work. <button id="proxyBtn" style="margin-left:6px">Make a preview copy</button>');
+  const b = document.getElementById('proxyBtn'); if (b) b.onclick = makeProxy;
+});
+vid.addEventListener('loadedmetadata', () => { if (!isFinite(S.duration) && isFinite(vid.duration)) S.duration = vid.duration; drawViz(); });
+setInterval(() => {
+  if (!ctx || vid.paused || !playStart || vid.readyState < 3) return;
+  const audioPos = playStart.vidT + (ctx.currentTime - playStart.ctxT) * playStart.vr;
+  if (ctx.currentTime > playStart.ctxT && Math.abs(audioPos - vid.currentTime) > 0.15) startAudio();
+}, 300);
+
+async function makeProxy() {
+  try {
+    showNotice('#videoNotice', 'Making a small preview copy (this re-encodes the picture and can take a while)…');
+    const { ret } = await ff.exec(['-hide_banner', '-i', S.videoPath, '-map', '0:v:0', '-vf', 'scale=-2:360', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '30', '-pix_fmt', 'yuv420p', '-an', '/proxy.mp4'], (p) => { const t = p.time / 1e6; showNotice('#videoNotice', `Making a preview copy… ${S.duration ? Math.round(Math.min(1, t / S.duration) * 100) + '%' : ''}`); });
+    if (ret !== 0) throw new Error('ffmpeg failed (' + ret + ')');
+    const u8 = await ff.call('read', { path: '/proxy.mp4' }); await ff.call('unlink', { path: '/proxy.mp4' });
+    vid.src = URL.createObjectURL(new Blob([u8], { type: 'video/mp4' }));
+    hideNotice('#videoNotice');
+  } catch (e) { showNotice('#videoNotice', 'Preview copy failed: ' + esc(e.message), true); }
+}
+
+/* ---------------- transient view ---------------- */
+const cv = $('#viz'), cx = cv.getContext('2d');
+function pct99(a) { if (!a || !a.length) return 1; const step = Math.max(1, Math.floor(a.length / 20000)); const s = []; for (let i = 0; i < a.length; i += step) s.push(a[i]); s.sort((x, y) => x - y); return s[Math.floor(s.length * 0.995)] || 1; }
+let normV = 1, normD = 1, normFor = null;
+function drawViz() {
+  const W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement);
+  cx.clearRect(0, 0, W, H);
+  cx.strokeStyle = css.getPropertyValue('--line'); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.moveTo(W / 2, 0); cx.lineTo(W / 2, H); cx.stroke();
+  const A = S.align;
+  if (!A || !A.envV) { cx.fillStyle = css.getPropertyValue('--muted'); cx.font = '24px system-ui'; cx.textAlign = 'center'; cx.fillText(A ? 'No video audio to compare' : 'Transients appear here once both files are aligned', W / 2, H / 2 - 14); return; }
+  if (normFor !== A) { normV = pct99(A.envV); normD = pct99(A.envD); normFor = A; }
+  const hopS = A.hop / SR, span = 3;
+  let t = vid.currentTime || 0;
+  if (t === 0 && vid.paused) t = Math.max(span / 2, (A.a || 0) + span / 2);
+  const tL = t - span / 2;
+  const plot = (env, norm, mapT, color, dir) => {
+    cx.strokeStyle = color; cx.lineWidth = 2; cx.beginPath();
+    for (let x = 0; x < W; x += 2) {
+      const tv = tL + span * x / W, ts = mapT(tv), i = Math.round(ts / hopS);
+      let v = 0; if (i >= 0 && i < env.length) { v = env[i]; if (i + 1 < env.length) v = Math.max(v, env[i + 1]); }
+      const y = H / 2 - dir * Math.min(1, v / norm) * (H / 2 - 6);
+      x ? cx.lineTo(x, y) : cx.moveTo(x, y);
+    }
+    cx.stroke();
+  };
+  plot(A.envV, normV, (tv) => tv, css.getPropertyValue('--v').trim(), 1);
+  plot(A.envD, normD, (tv) => songTimeAt(tv), css.getPropertyValue('--s').trim(), -1);
+}
+(function loop() { if (!vid.paused) drawViz(); requestAnimationFrame(loop); })();
+vid.addEventListener('timeupdate', () => { if (vid.paused) drawViz(); });
+
+/* ---------------- WAV + downloads ---------------- */
+function wavBlob(L, R) {
+  const n = L.length, buf = new ArrayBuffer(44 + n * 4), dv = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+  dv.setUint32(24, SR, true); dv.setUint32(28, SR * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 4, true);
+  const o = new Int16Array(buf, 44, n * 2);
+  for (let i = 0; i < n; i++) { let a = L[i], b = R[i]; a = a > 1 ? 1 : a < -1 ? -1 : a; b = b > 1 ? 1 : b < -1 ? -1 : b; o[2 * i] = Math.round(a * 32767); o[2 * i + 1] = Math.round(b * 32767); }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+$('#dlVideoAudio').addEventListener('click', () => { if (S.vL) download(wavBlob(S.vL, S.vR), baseName(S.video.name) + '_original-audio.wav'); });
+$('#dlDrums').addEventListener('click', () => { if (S.dL) download(wavBlob(S.dL, S.dR), baseName(S.song.name) + '_drums.wav'); });
+$('#dlOther').addEventListener('click', () => { if (S.oL) download(wavBlob(S.oL, S.oR), baseName(S.song.name) + '_no-drums.wav'); });
+$('#dlVideoOnly').addEventListener('click', async () => {
+  const btn = $('#dlVideoOnly'); btn.disabled = true; const old = btn.textContent; btn.textContent = 'Extracting…';
+  try {
+    const out = '/video-only.' + S.videoExt;
+    const tag = S.info.vcodec === 'hevc' && S.videoExt === 'mp4' ? ['-tag:v', 'hvc1'] : [];
+    const { ret } = await ff.exec(['-hide_banner', '-i', S.videoPath, '-map', '0:v:0', '-c', 'copy', ...tag, '-an', out]);
+    if (ret !== 0) throw new Error('ffmpeg failed (' + ret + ')');
+    const u8 = await ff.call('read', { path: out }); await ff.call('unlink', { path: out });
+    download(new Blob([u8], { type: S.videoExt === 'mov' ? 'video/quicktime' : 'video/mp4' }), baseName(S.video.name) + '_video-only.' + S.videoExt);
+  } catch (e) { log('Video-only extract failed: ' + e.message); showNotice('#videoNotice', 'Could not extract the video track: ' + esc(e.message), true); }
+  btn.disabled = false; btn.textContent = old;
+});
+
+/* ---------------- export ---------------- */
+function resetExport() { $('#exportLink').classList.add('hidden'); hideNotice('#exportNotice'); $('#expProg').classList.add('hidden'); }
+function renderMix() {
+  const dur = isFinite(S.duration) ? S.duration : (S.vL ? S.vL.length / SR : 0);
+  const n = Math.max(1, Math.round(dur * SR));
+  const out = new Float32Array(n * 2);
+  const go = gainVal('#gOrig'), gd = gainVal('#gDrum'), gx = gainVal('#gOther');
+  const vL = S.vL, vR = S.vR, nv = vL ? vL.length : 0;
+  const dL = S.dL, dR = S.dR, oL = S.oL, oR = S.oR, ns = dL ? dL.length : 0;
+  const A = S.align || { a: 0, b: 0 }, rate = 1 - A.b, off = -A.a - nudgeSec();
+  let peak = 0;
+  for (let i = 0; i < n; i++) {
+    let l = 0, r = 0;
+    if (i < nv) { l = go * vL[i]; r = go * vR[i]; }
+    if (ns) {
+      const pos = (rate * (i / SR) + off) * SR;
+      if (pos >= 0 && pos < ns - 1) {
+        const k = pos | 0, f = pos - k, g = 1 - f;
+        l += gd * (dL[k] * g + dL[k + 1] * f) + gx * (oL[k] * g + oL[k + 1] * f);
+        r += gd * (dR[k] * g + dR[k + 1] * f) + gx * (oR[k] * g + oR[k + 1] * f);
+      }
+    }
+    out[2 * i] = l; out[2 * i + 1] = r;
+    const al = l < 0 ? -l : l, ar = r < 0 ? -r : r; if (al > peak) peak = al; if (ar > peak) peak = ar;
+  }
+  let gain = 1;
+  if ($('#limitChk').checked && peak > 0.989) { gain = 0.989 / peak; for (let i = 0; i < out.length; i++) out[i] *= gain; }
+  return { out, peak, gain, dur };
+}
+$('#exportBtn').addEventListener('click', async () => {
+  if (S.exporting) return;
+  S.exporting = true; updateButtons(); stopPreview(); resetExport();
+  const prog = (p, l) => { $('#expProg').classList.remove('hidden'); setBar('#expLbl', '#expBar', '#expPct', p, l); };
+  try {
+    prog(0.02, 'Mixing audio…');
+    await new Promise((r) => setTimeout(r, 30));
+    const { out, peak, gain, dur } = renderMix();
+    log(`Mix rendered: ${dur.toFixed(3)} s, peak ${peak.toFixed(3)}${gain < 1 ? `, scaled by ${(20 * Math.log10(gain)).toFixed(1)} dB to avoid clipping` : ''}`);
+    prog(0.08, 'Handing audio to the encoder…');
+    await ff.call('write', { path: '/mix.f32', data: new Uint8Array(out.buffer) }, [out.buffer]);
+    const br = $('#bitrate').value;
+    const tag = S.info.vcodec === 'hevc' ? ['-tag:v', 'hvc1'] : [];
+    const common = ['-hide_banner', '-i', S.videoPath, '-f', 'f32le', '-ar', String(SR), '-ac', '2', '-i', '/mix.f32', '-map', '0:v:0', '-map', '1:a:0'];
+    const audio = ['-c:a', 'aac', '-b:a', br, '-movflags', '+faststart', '-t', dur.toFixed(6), '/out.mp4'];
+    const onP = (label, base, span) => (p) => { const t = p.time / 1e6; prog(base + span * Math.min(1, Math.max(0, t / dur)), label); };
+    let res = await ff.exec([...common, '-c:v', 'copy', ...tag, ...audio], onP('Muxing video with the new soundtrack…', 0.1, 0.85));
+    let reencoded = false;
+    if (res.ret !== 0) {
+      log('Stream copy into MP4 failed, re-encoding the picture as H.264');
+      await ff.call('unlink', { path: '/out.mp4' });
+      res = await ff.exec([...common, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', ...audio], onP('Re-encoding video to H.264 (slow in the browser)…', 0.1, 0.85));
+      reencoded = true;
+    }
+    await ff.call('unlink', { path: '/mix.f32' });
+    if (res.ret !== 0) throw new Error('ffmpeg could not write the MP4 (code ' + res.ret + '). See the log.');
+    const u8 = await ff.call('read', { path: '/out.mp4' }); await ff.call('unlink', { path: '/out.mp4' });
+    const blob = new Blob([u8], { type: 'video/mp4' });
+    const name = baseName(S.video.name) + '_drumless.mp4';
+    const a = $('#exportLink'); if (a.href) URL.revokeObjectURL(a.href);
+    a.href = URL.createObjectURL(blob); a.download = name; a.textContent = `Download ${name} (${fmtBytes(blob.size)})`; a.classList.remove('hidden');
+    prog(1, reencoded ? 'Done (picture re-encoded to H.264 because the original codec does not fit in MP4)' : 'Done (picture copied without re-encoding)');
+    log('Export complete: ' + name + ', ' + fmtBytes(blob.size));
+    a.click();
+  } catch (e) {
+    log('Export error: ' + e.message);
+    showNotice('#exportNotice', 'Export failed: ' + esc(e.message), true);
+    $('#expProg').classList.add('hidden');
+  } finally { S.exporting = false; updateButtons(); }
+});
+
+function updateButtons() {
+  const busy = S.separating || S.aligning;
+  $('#rerunBtn').disabled = !S.sL || busy || S.exporting;
+  $('#exportBtn').disabled = !(S.video && S.info && S.dL && S.align) || busy || S.exporting;
+}
+applyGains(); drawViz(); updateButtons();
+window.__drumstem = S; // handy for debugging in the console
+</script>
+</body>
+</html>
